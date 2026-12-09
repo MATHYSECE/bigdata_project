@@ -7,7 +7,7 @@ set -euo pipefail
 for query in \
     "FROM read_csv(getvariable('bucket') || '/bronze/usagers.csv', delim=';', header=true) SELECT grav, count(*) GROUP BY grav" \
     "FROM read_parquet(getvariable('bucket') || '/silver/usagers.parquet') SELECT gravite, count(*) GROUP BY gravite" \
-    "FROM read_parquet(getvariable('bucket') || '/gold/accidents/*/*.parquet', hive_partitioning=true) SELECT count(*)"
+    "FROM read_parquet(getvariable('bucket') || '/gold/accidents/*/*.parquet', hive_partitioning=true) SELECT count(*) WHERE dep = '81'"
 do
     echo "$query"
     duckdb -init init.sql -c "SET enable_external_file_cache = false; EXPLAIN ANALYZE $query" 2>/dev/null \
