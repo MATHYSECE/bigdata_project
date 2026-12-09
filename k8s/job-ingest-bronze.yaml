@@ -1,0 +1,68 @@
+# Ingestion Job: download BAAC 2024 from data.gouv.fr, keep 5 departments, upload to s3://<bucket>/bronze/
+#
+# Same pattern as the S3 lab (module 03), adapted: the source files are too large for a ConfigMap
+# (limit 1 MiB, usagers.csv alone is 1.3 MB), so the Job reads them from the source system instead.
+# - initContainer "extract": runs src/prepare_subset.py (mounted from the ConfigMap "ingest-script")
+# - container "upload": official AWS CLI image, copies the 4 CSV files to the bronze layer
+#
+# Prerequisites (see README): ConfigMaps "ingest-script" and "s3-config", Secret "s3-credentials".
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: ingest-bronze
+  labels:
+    app: bigdata-project
+spec:
+  backoffLimit: 2
+  ttlSecondsAfterFinished: 3600
+  template:
+    spec:
+      restartPolicy: Never
+      initContainers:
+        - name: extract
+          image: python:3.13-slim
+          command: ["python", "/scripts/prepare_subset.py", "/data"]
+          resources:
+            requests:
+              cpu: 100m
+              memory: 256Mi
+            limits:
+              memory: 512Mi
+          volumeMounts:
+            - name: scripts
+              mountPath: /scripts
+              readOnly: true
+            - name: data
+              mountPath: /data
+      containers:
+        - name: upload
+          image: amazon/aws-cli:latest
+          command: ["sh", "-c"]
+          args:
+            - |
+              set -e
+              for table in caract lieux vehicules usagers; do
+                aws s3 cp "/data/${table}_2024_34_64_81_92_95.csv" "s3://$LAB_BUCKET_NAME/bronze/${table}.csv"
+              done
+              aws s3 ls "s3://$LAB_BUCKET_NAME/bronze/" --recursive
+          envFrom:
+            - configMapRef:
+                name: s3-config
+            - secretRef:
+                name: s3-credentials
+          resources:
+            requests:
+              cpu: 100m
+              memory: 128Mi
+            limits:
+              memory: 256Mi
+          volumeMounts:
+            - name: data
+              mountPath: /data
+              readOnly: true
+      volumes:
+        - name: scripts
+          configMap:
+            name: ingest-script
+        - name: data
+          emptyDir: {}

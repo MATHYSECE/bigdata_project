@@ -1,0 +1,13 @@
+models:
+  - name: gold_accidents
+    description: One row per accident with its location and its victims by severity.
+    columns:
+      - name: num_acc
+        data_tests: [unique, not_null]
+  - name: gold_gravite_dep_zone
+    description: >
+      Share of serious accidents (at least one person killed or hospitalised) and deaths per 100 accidents,
+      by department and zone (built-up area or not). This is the final dataset answering the research question.
+    columns:
+      - name: pct_accidents_graves
+        data_tests: [not_null]

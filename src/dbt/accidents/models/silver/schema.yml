@@ -1,0 +1,75 @@
+models:
+  - name: stg_caract
+    description: One row per accident, typed.
+    columns:
+      - name: num_acc
+        data_tests: [unique, not_null]
+      - name: date_accident
+        data_tests: [not_null]
+      - name: dep
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ["34", "64", "81", "92", "95"]
+      - name: agg
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [1, 2]
+                quote: false
+      - name: latitude
+        data_tests: [not_null]
+
+  - name: stg_lieux
+    description: One row per accident, the most important road when several are recorded.
+    columns:
+      - name: num_acc
+        data_tests:
+          - unique
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_caract')
+                field: num_acc
+      - name: vitesse_max
+        data_tests:
+          - not_null:
+              config:
+                severity: warn
+
+  - name: stg_vehicules
+    columns:
+      - name: id_vehicule
+        data_tests: [unique, not_null]
+      - name: num_acc
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('stg_caract')
+                field: num_acc
+
+  - name: stg_usagers
+    description: One row per road user, with the severity of the injury.
+    columns:
+      - name: id_usager
+        data_tests: [unique, not_null]
+      - name: num_acc
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_caract')
+                field: num_acc
+      - name: gravite
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [1, 2, 3, 4]
+                quote: false
+      - name: annee_naissance
+        data_tests:
+          - not_null:
+              config:
+                severity: warn

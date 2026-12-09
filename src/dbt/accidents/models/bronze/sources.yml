@@ -1,0 +1,20 @@
+sources:
+  - name: bronze
+    description: >
+      BAAC 2024 (road accidents with injuries, data.gouv.fr, Licence Ouverte), filtered on the departments
+      34, 64, 81, 92 and 95 by src/prepare_subset.py, uploaded untouched to the bronze layer.
+      Every column is read as text: the typing is done in the silver layer.
+    config:
+      meta:
+        external_location: >-
+          read_csv('{{ env_var('BRONZE_URI', 's3://' ~ env_var('LAB_BUCKET_NAME', '') ~ '/bronze') }}/{name}.csv',
+          delim = ';', header = true, all_varchar = true)
+    tables:
+      - name: caract
+        description: Characteristics, one row per accident (Num_Acc).
+      - name: lieux
+        description: Location, one or several rows per accident.
+      - name: vehicules
+        description: Vehicles involved, one row per vehicle.
+      - name: usagers
+        description: Road users involved, one row per user, with the severity of the injury (grav).

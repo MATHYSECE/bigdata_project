@@ -1,0 +1,13 @@
+[project]
+name = "bigdata-project"
+version = "0.1.0"
+description = "Road accidents (BAAC 2024) pipeline on Onyxia: S3 bronze, dbt + DuckDB silver/gold, PySpark verification"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "dbt-duckdb>=1.9",
+    "duckdb>=1.2",
+]
+
+[tool.uv]
+package = false
