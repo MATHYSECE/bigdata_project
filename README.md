@@ -29,16 +29,16 @@ number of deaths per 100 accidents.
 # 0. Environment (S3 lab): clone, dependencies, variables, DuckDB init file
 git clone https://github.com/MATHYSECE/bigdata_project && cd bigdata_project && uv sync
 export LAB_BUCKET_NAME="$KUBERNETES_NAMESPACE"
-export S3_ENDPOINT_URL=$(aws configure get endpoint_url --profile 'default' || echo "https://$AWS_S3_ENDPOINT")
+export S3_ENDPOINT_URL="${AWS_ENDPOINT_URL:-https://$AWS_S3_ENDPOINT}"   # Onyxia exposes S3 settings as AWS_* env vars (no aws profile)
 printf "SET VARIABLE bucket = 's3://%s';\nSET TimeZone = 'UTC';\n" "$LAB_BUCKET_NAME" > init.sql
 
 # 1. Ingestion into bronze with a Kubernetes Job (download + filter + upload)
 kubectl create configmap ingest-script --from-file=src/prepare_subset.py
 kubectl create configmap s3-config --from-literal=AWS_ENDPOINT_URL="$S3_ENDPOINT_URL" \
-  --from-literal=AWS_DEFAULT_REGION="$(aws configure get region --profile 'default')" --from-literal=LAB_BUCKET_NAME="$LAB_BUCKET_NAME"
-aws configure export-credentials --profile 'default' --format env-no-export \
-  | grep -E '^AWS_(ACCESS_KEY_ID|SECRET_ACCESS_KEY|SESSION_TOKEN)=' > s3.env
+  --from-literal=AWS_DEFAULT_REGION="$AWS_DEFAULT_REGION" --from-literal=LAB_BUCKET_NAME="$LAB_BUCKET_NAME"
+env | grep -E '^AWS_(ACCESS_KEY_ID|SECRET_ACCESS_KEY|SESSION_TOKEN)=' > s3.env
 kubectl create secret generic s3-credentials --from-env-file=s3.env && rm s3.env
+#    (the namespace quota requires limits.cpu on every container: already set in the manifest)
 kubectl apply -f k8s/job-ingest-bronze.yaml
 kubectl wait --for=condition=complete job/ingest-bronze --timeout=300s && kubectl logs job/ingest-bronze -c upload
 #    Without Kubernetes: uv run python src/prepare_subset.py data/raw, then aws s3 cp each file to bronze/<table>.csv
