@@ -3,3 +3,13 @@ __pycache__/
 *.pyc
 .venv/
 .ipynb_checkpoints/
+data/
+# dbt / DuckDB generated files
+target/
+dbt_packages/
+logs/
+*.duckdb
+*.duckdb.wal
+init.sql
+s3.env
+.DS_Store
